@@ -19,6 +19,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         runCatching {
             val player = App.container.playbackController.player
             val sessionActivity = PendingIntent.getActivity(
@@ -46,7 +47,16 @@ class PlaybackService : MediaSessionService() {
         // Do not release the player here — it is app-owned by PlaybackController.
         session?.release()
         session = null
+        running = false
         super.onDestroy()
+    }
+
+    companion object {
+        /** True while the service instance exists. The system may stop it (idle after a long
+         *  pause, task removed…); [PlaybackController] checks this to start it again. */
+        @Volatile
+        var running = false
+            private set
     }
 }
 

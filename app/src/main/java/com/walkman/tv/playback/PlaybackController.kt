@@ -246,7 +246,6 @@ class PlaybackController(
             return player
         }
     }
-    private var serviceStarted = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _state = MutableStateFlow(PlaybackState())
@@ -630,10 +629,11 @@ class PlaybackController(
         }
     }
 
-    /** Start the MediaSessionService once, so background audio + remote controls work. */
+    /** Start the MediaSessionService if it isn't running, so background audio + remote controls
+     *  work. Checked on every play: the system can stop the service (idle after a long pause,
+     *  task removed), and a one-shot flag would then never start it again. */
     private fun ensureService() {
-        if (serviceStarted) return
-        serviceStarted = true
+        if (PlaybackService.running) return
         runCatching {
             // Plain startService, not startForegroundService: MediaSessionService promotes
             // itself to foreground when playback starts. Using startForegroundService here

@@ -344,8 +344,10 @@ internal fun buildQqTrack(d: JSONObject?): Track? {
     d.opt("id")?.toString()?.let { extras["songId"] = it }
     // QQ MV: optional `mv.vid` (search shape) or `mv` as a direct string (toplist shape).
     d.optJSONObject("mv")?.optString("vid")?.ifEmpty { null }?.let { extras["mvId"] = it }
+    // Only a plain string `mv` is a vid: playlist detail sends `mv` as an object even when the
+    // song has no MV (`{"id":0,"vid":""}`), and optString would turn that into a bogus vid.
     if (!extras.containsKey("mvId")) {
-        d.optString("mv").ifEmpty { null }?.let { extras["mvId"] = it }
+        (d.opt("mv") as? String)?.ifEmpty { null }?.let { extras["mvId"] = it }
     }
     return Track(
         id = Track.makeID(SourceID.TX, mid),
