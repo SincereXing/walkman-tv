@@ -1,6 +1,7 @@
 package com.walkman.tv.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import android.os.Build
 import android.os.Environment
@@ -82,6 +84,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     var status by remember { mutableStateOf<String?>(null) }
     var showQr by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<com.walkman.tv.data.model.UserScript?>(null) }
+    var updatingId by remember { mutableStateOf<String?>(null) }
 
     // System file picker (SAF) for .js scripts.
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -157,11 +160,20 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    // 首尾两块获得焦点时直接滚到顶 / 底：系统只保证焦点控件本身可见，不管它上面的分区标题，
+    // 也不算放大后的选中框，结果顶部「播放音质」标题被遮、底部更新按钮露出屏幕一点。
+    val scrollState = rememberScrollState()
     Column(
-        modifier = modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState()),
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Section("播放音质") {
+        Section(
+            "播放音质",
+            modifier = Modifier.onFocusChanged { if (it.hasFocus) scope.launch { scrollState.animateScrollTo(0) } },
+        ) {
             // 8 tiers including extended (hires/atmos/master) — wrap so they fit on any TV width.
             // Each pill carries a small icon to make the tier intent scannable in one glance.
             androidx.compose.foundation.layout.FlowRow(
@@ -474,6 +486,33 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 }
                             }
                             Spacer(Modifier.width(12.dp))
+                            // 只有从链接导入的音源能更新（重新下载同一链接）；粘贴代码 / 上传文件导入的不显示。
+                            s.sourceUrl?.let { link ->
+                                TvPill(
+                                    onClick = {
+                                        if (updatingId != null) return@TvPill
+                                        updatingId = s.id
+                                        status = "正在更新「${s.name}」…"
+                                        appContainer.appScope.launch {
+                                            val r = runCatching {
+                                                val raw = appContainer.fetchText(link)
+                                                appContainer.scriptStore.import(raw, sourceUrl = link, replaceId = s.id).getOrThrow()
+                                            }
+                                            val msg = r.fold({ it.message }, { "更新失败：${it.message}" })
+                                            status = msg
+                                            updatingId = null
+                                            // 状态行在输入框下方，列表长时看不到，再弹个提示。
+                                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                                ) {
+                                    Text(if (updatingId == s.id) "更新中…" else "更新", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                            }
                             TvPill(
                                 onClick = { pendingDelete = s },
                                 accent = AppColors.Danger,
@@ -497,7 +536,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        UpdateSection()
+        Box(Modifier.onFocusChanged { if (it.hasFocus) scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } }) {
+            UpdateSection()
+        }
     }
 
     pendingDelete?.let { target ->
@@ -584,7 +625,7 @@ private fun importInput(scope: kotlinx.coroutines.CoroutineScope, input: String,
         onStatus(if (isUrl) "正在下载脚本…" else "正在导入脚本…")
         val result = runCatching {
             val raw = if (isUrl) appContainer.fetchText(trimmed) else trimmed
-            appContainer.scriptStore.import(raw).getOrThrow()
+            appContainer.scriptStore.import(raw, sourceUrl = trimmed.takeIf { isUrl }).getOrThrow()
         }
         onStatus(result.fold({ it.message }, { "导入失败：${it.message}" }))
     }
@@ -597,7 +638,7 @@ private fun importFromUrl(scope: kotlinx.coroutines.CoroutineScope, url: String,
         onStatus("正在导入…")
         val result = runCatching {
             val raw = appContainer.fetchText(url.trim())
-            appContainer.scriptStore.import(raw).getOrThrow()
+            appContainer.scriptStore.import(raw, sourceUrl = url.trim()).getOrThrow()
         }
         onStatus(result.fold({ it.message }, { "导入失败：${it.message}" }))
     }
@@ -683,8 +724,8 @@ private fun UpdateSection() {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = AppColors.AccentGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         content()
     }
