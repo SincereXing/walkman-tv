@@ -2,7 +2,6 @@ package com.walkman.tv.playback
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -462,12 +461,11 @@ class PlaybackController(
                         }
                     }
                 }
-                // NOTE: MediaSessionService startup is currently disabled — Android 12+ kills
-                // the process via ForegroundServiceDidNotStartInTimeException if the service
-                // doesn't post a media notification within 5s, which races with our URL-resolve
-                // path. Re-enable once a proper MediaNotification.Provider is in place.
-                // ensureService()
                 player.playWhenReady = true
+                // Start the MediaSessionService only once the player is actually playing: the
+                // service becomes foreground with a media notification as soon as playback
+                // starts, so we must not race it against URL resolve or buffering.
+                ensureService()
                 _state.value = _state.value.copy(
                     resolving = false,
                     warning = r.warning,
@@ -632,7 +630,11 @@ class PlaybackController(
         if (serviceStarted) return
         serviceStarted = true
         runCatching {
-            ContextCompat.startForegroundService(appContext, Intent(appContext, PlaybackService::class.java))
+            // Plain startService, not startForegroundService: MediaSessionService promotes
+            // itself to foreground when playback starts. Using startForegroundService here
+            // would arm the 5s ForegroundServiceDidNotStartInTime watchdog while the player is
+            // still buffering, killing the app (seen on Android 11 TVs).
+            appContext.startService(Intent(appContext, PlaybackService::class.java))
         }
     }
 
