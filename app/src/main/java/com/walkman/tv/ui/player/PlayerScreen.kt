@@ -74,12 +74,12 @@ import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.walkman.tv.data.model.Track
-import com.walkman.tv.playback.LyricParser
 import com.walkman.tv.playback.RepeatMode
 import com.walkman.tv.ui.appContainer
 import com.walkman.tv.ui.components.Artwork
 import com.walkman.tv.ui.components.TvFocusable
 import com.walkman.tv.ui.components.TvPill
+import com.walkman.tv.ui.components.rememberActiveLyricIndex
 import com.walkman.tv.ui.theme.AppColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -301,7 +301,7 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
           Spacer(Modifier.height(18.dp))
           LyricPane(
             lyrics,
-            state.positionMs,
+            offsetMs = settings.lyricOffsetMs,
             lyricSize = lyricSize,
             showTranslation = settings.showLyricTranslation,
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -939,7 +939,7 @@ private fun ProgressBar(
 @Composable
 private fun LyricPane(
   lyrics: List<com.walkman.tv.playback.LyricLine>,
-  positionMs: Long,
+  offsetMs: Int,
   lyricSize: com.walkman.tv.data.store.LyricSize,
   showTranslation: Boolean,
   modifier: Modifier = Modifier,
@@ -948,7 +948,7 @@ private fun LyricPane(
     Box(modifier, contentAlignment = Alignment.Center) { Text("暂无歌词", color = AppColors.TextMuted) }
     return
   }
-  val active = LyricParser.activeIndex(positionMs / 1000.0, lyrics)
+  val active = rememberActiveLyricIndex(appContainer.playbackController, lyrics, offsetMs)
   val listState = rememberLazyListState()
   LaunchedEffect(active) {
     if (active >= 0) runCatching { listState.animateScrollToItem(active, scrollOffset = -160) }

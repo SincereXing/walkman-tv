@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import com.walkman.tv.playback.LyricParser
 import com.walkman.tv.ui.NavSection
 import com.walkman.tv.ui.appContainer
 import com.walkman.tv.ui.components.Artwork
@@ -87,6 +86,7 @@ private fun NowPlayingPanel(onOpenPlayer: () -> Unit, modifier: Modifier = Modif
   val controller = appContainer.playbackController
   val state by controller.state.collectAsState()
   val lyrics by controller.lyrics.collectAsState()
+  val settings by appContainer.settingsStore.settings.collectAsState()
   val track = state.currentTrack
 
   val configuration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -113,7 +113,7 @@ private fun NowPlayingPanel(onOpenPlayer: () -> Unit, modifier: Modifier = Modif
       Text(track.name, color = AppColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
       Text(track.singer, color = AppColors.TextSecondary, fontSize = 13.sp, maxLines = 1)
       Spacer(Modifier.height(8.dp))
-      val active = LyricParser.activeIndex(state.positionMs / 1000.0, lyrics)
+      val active = com.walkman.tv.ui.components.rememberActiveLyricIndex(controller, lyrics, settings.lyricOffsetMs)
       val line = lyrics.getOrNull(active)?.text ?: if (state.resolving) "解析中…" else ""
       Text(line, color = AppColors.LyricIdle, fontSize = 13.sp, maxLines = 1)
     } else {

@@ -53,6 +53,12 @@ object LyricParser {
         return out.sortedBy { it.time }
     }
 
+    /** Active line at [positionMs] with the user's offset applied: [offsetMs] > 0 shows lines
+     *  early, < 0 late. Floored at -1s so a late offset at the start of a song still matches
+     *  untimed lines (time = -1) but not a line at 0:00. */
+    fun activeIndex(positionMs: Long, offsetMs: Int, lines: List<LyricLine>): Int =
+        activeIndex((positionMs + offsetMs).coerceAtLeast(-1000L) / 1000.0, lines)
+
     /** Index of the active line at [time] (binary search), or -1 if none yet. */
     fun activeIndex(time: Double, lines: List<LyricLine>): Int {
         if (lines.isEmpty()) return -1

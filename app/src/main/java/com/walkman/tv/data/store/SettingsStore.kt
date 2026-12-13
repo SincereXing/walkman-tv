@@ -45,6 +45,8 @@ data class Settings(
     val forceSoftwareDecoding: Boolean = false,
     val showLyricTranslation: Boolean = true,
     val lyricSize: LyricSize = LyricSize.STANDARD,
+    /** 歌词显示时机, in ms: > 0 shows each line before it is sung, < 0 after, 0 = in sync. */
+    val lyricOffsetMs: Int = 0,
     val vinylColor: VinylColor = VinylColor.GREEN,
     /** Player screen: hide progress bar + transport after a few idle seconds; any D-pad / OK key
      *  brings them back. Off by default. */

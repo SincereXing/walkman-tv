@@ -649,6 +649,13 @@ class PlaybackController(
         return i
     }
 
+    /** Exact playback position, for lyric sync ([PlaybackState.positionMs] only ticks every second).
+     *  While the player is idle (resolving the next track, restored but not started) it still
+     *  reports the previous song's position, so use the state's value then. Main thread only. */
+    val livePositionMs: Long
+        get() = if (player.playbackState == Player.STATE_IDLE) _state.value.positionMs
+        else player.currentPosition.coerceAtLeast(0)
+
     private fun startPositionTicker() {
         scope.launch {
             while (true) {

@@ -258,6 +258,27 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        Section("歌词显示时机") {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LYRIC_OFFSETS_MS.forEach { ms ->
+                    TvPill(
+                        onClick = { scope.launch { appContainer.settingsStore.update { it.copy(lyricOffsetMs = ms) } } },
+                        selected = settings.lyricOffsetMs == ms,
+                    ) {
+                        Text(lyricOffsetLabel(ms), fontSize = 13.sp)
+                    }
+                }
+            }
+            Text(
+                "「提前」先看到歌词再听到歌声，「延后」先听到歌声再看到歌词。对所有歌曲生效，默认同步。",
+                color = AppColors.TextMuted,
+                fontSize = 11.sp,
+            )
+        }
+
         Section("黑胶颜色") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.walkman.tv.data.store.VinylColor.entries.forEach { color ->
@@ -739,6 +760,16 @@ private fun ToggleRow(label: String, on: Boolean, onToggle: () -> Unit) {
             Text(if (on) "开" else "关", color = if (on) AppColors.AccentGreen else AppColors.TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
+}
+
+/** 歌词显示时机 choices, earliest to latest. */
+private val LYRIC_OFFSETS_MS = listOf(3000, 2000, 1000, 500, 0, -500, -1000, -2000, -3000)
+
+private fun lyricOffsetLabel(ms: Int): String {
+    if (ms == 0) return "同步"
+    val abs = kotlin.math.abs(ms)
+    val secs = if (abs % 1000 == 0) "${abs / 1000}" else "${abs / 1000.0}"
+    return (if (ms > 0) "提前" else "延后") + " $secs 秒"
 }
 
 /** Per-tier Material icon — small visual cue alongside the displayName in the picker.
