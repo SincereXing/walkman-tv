@@ -83,6 +83,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     var url by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var showQr by remember { mutableStateOf(false) }
+    var showDonate by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<com.walkman.tv.data.model.UserScript?>(null) }
     var updatingId by remember { mutableStateOf<String?>(null) }
 
@@ -545,6 +546,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        Section("支持作者") {
+            Text(
+                "随便听永久免费、没有广告。觉得好用的话，欢迎扫码打赏支持后续开发。",
+                color = AppColors.TextMuted,
+                fontSize = 11.sp,
+            )
+            TvPill(onClick = { showDonate = true }, selected = true) {
+                Text("打赏作者", fontSize = 14.sp)
+            }
+        }
+
         Section("调试") {
             ToggleRow("显示调试信息", settings.showDebugInfo) {
                 scope.launch { appContainer.settingsStore.update { it.copy(showDebugInfo = !it.showDebugInfo) } }
@@ -576,6 +588,10 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 }
             },
         )
+    }
+
+    if (showDonate) {
+        com.walkman.tv.ui.components.DonateDialog(onDismiss = { showDonate = false })
     }
 
     if (showQr) {
