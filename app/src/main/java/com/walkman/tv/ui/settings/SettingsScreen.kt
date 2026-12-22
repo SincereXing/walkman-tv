@@ -162,7 +162,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     }
 
     // 首尾两块获得焦点时直接滚到顶 / 底：系统只保证焦点控件本身可见，不管它上面的分区标题，
-    // 也不算放大后的选中框，结果顶部「播放音质」标题被遮、底部更新按钮露出屏幕一点。
+    // 也不算放大后的选中框，结果顶部分区标题被遮、底部更新按钮露出屏幕一点。
     val scrollState = rememberScrollState()
     Column(
         modifier = modifier
@@ -172,9 +172,20 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Section(
-            "播放音质",
+            "支持作者",
             modifier = Modifier.onFocusChanged { if (it.hasFocus) scope.launch { scrollState.animateScrollTo(0) } },
         ) {
+            Text(
+                "随便听永久免费、没有广告。觉得好用的话，欢迎扫码打赏支持后续开发。",
+                color = AppColors.TextMuted,
+                fontSize = 11.sp,
+            )
+            TvPill(onClick = { showDonate = true }, selected = true) {
+                Text("打赏作者", fontSize = 14.sp)
+            }
+        }
+
+        Section("播放音质") {
             // 8 tiers including extended (hires/atmos/master) — wrap so they fit on any TV width.
             // Each pill carries a small icon to make the tier intent scannable in one glance.
             androidx.compose.foundation.layout.FlowRow(
@@ -543,17 +554,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         }
                     }
                 }
-            }
-        }
-
-        Section("支持作者") {
-            Text(
-                "随便听永久免费、没有广告。觉得好用的话，欢迎扫码打赏支持后续开发。",
-                color = AppColors.TextMuted,
-                fontSize = 11.sp,
-            )
-            TvPill(onClick = { showDonate = true }, selected = true) {
-                Text("打赏作者", fontSize = 14.sp)
             }
         }
 
