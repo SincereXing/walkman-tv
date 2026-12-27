@@ -43,6 +43,16 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
+    /**
+     * Not sticky: MediaSessionService defaults to START_STICKY, so when the process died with the
+     * service started (退出 kills the process) the system recreated it ~2s later, App startup
+     * restored the last session as "was playing" and the old song came back with the app closed.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+        return START_NOT_STICKY
+    }
+
     override fun onDestroy() {
         // Do not release the player here — it is app-owned by PlaybackController.
         session?.release()

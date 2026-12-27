@@ -144,6 +144,14 @@ fun RootScreen(modifier: Modifier = Modifier) {
                     // next launch can pick up where we left off.
                     runCatching { appContainer.saveSnapshotNow() }
                     runCatching { appContainer.playbackController.stop() }
+                    // Stop the playback service before killing the process: a started service
+                    // that dies with its process gets restarted by the system, which relaunched
+                    // the app in the background and resumed the song after 退出.
+                    runCatching {
+                        context.stopService(
+                            android.content.Intent(context, com.walkman.tv.playback.PlaybackService::class.java),
+                        )
+                    }
                     runCatching { appContainer.playbackController.release() }
                     (context as? Activity)?.finishAndRemoveTask()
                     android.os.Process.killProcess(android.os.Process.myPid())
