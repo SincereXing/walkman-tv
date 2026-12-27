@@ -137,6 +137,11 @@ fun RootScreen(modifier: Modifier = Modifier) {
         if (showExitDialog) {
             ExitConfirmDialog(
                 onCancel = { showExitDialog = false },
+                // 最小化 = like the Home key: back to the launcher, music keeps playing.
+                onMinimize = {
+                    showExitDialog = false
+                    (context as? Activity)?.moveTaskToBack(true)
+                },
                 onConfirm = {
                     // Cleanly shut down before the process dies, otherwise ExoPlayer keeps
                     // the audio focus / surfaces and we hear playback after Activity.finish.
@@ -162,7 +167,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ExitConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
+private fun ExitConfirmDialog(onCancel: () -> Unit, onMinimize: () -> Unit, onConfirm: () -> Unit) {
     // Initial focus goes to '取消' so an accidental OK doesn't quit the app.
     val cancelFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { cancelFocus.requestFocus() } }
@@ -173,7 +178,7 @@ private fun ExitConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     ) {
         Column(
             modifier = Modifier
-                .width(360.dp)
+                .width(400.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(AppColors.BgPanel)
                 .padding(horizontal = 24.dp, vertical = 22.dp),
@@ -189,12 +194,12 @@ private fun ExitConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "确定要退出随便听吗？",
+                text = "确定要退出随便听吗？退出后会停止播放；选「最小化」可回到桌面并继续播放。",
                 color = AppColors.TextSecondary,
                 fontSize = 14.sp,
             )
             Spacer(Modifier.height(22.dp))
-            // Both buttons right-aligned, 取消 immediately to the left of 确定 with a small gap.
+            // Buttons right-aligned: 取消 · 最小化 · 退出, with a small gap.
             // Standard TV dialog footer pattern: actions hug the trailing edge so D-pad Right
             // from anywhere in the dialog body lands on the action row predictably.
             Row(
@@ -204,17 +209,23 @@ private fun ExitConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
                 TvPill(
                     onClick = onCancel,
                     focusRequester = cancelFocus,
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                 ) {
                     Text("取消", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+                TvPill(
+                    onClick = onMinimize,
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                ) {
+                    Text("最小化", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
                 TvPill(
                     onClick = onConfirm,
                     selected = true,
                     accent = AppColors.Danger,  // 红色基调 — 让破坏性动作从「OK 绿」里拽出来
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                 ) {
-                    Text("确定", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("退出", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
