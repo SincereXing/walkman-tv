@@ -194,7 +194,7 @@ private fun ExitConfirmDialog(onCancel: () -> Unit, onMinimize: () -> Unit, onCo
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "确定要退出随便听吗？退出后会停止播放；选「最小化」可回到桌面并继续播放。",
+                text = "确定要退出随便听吗？",
                 color = AppColors.TextSecondary,
                 fontSize = 14.sp,
             )
