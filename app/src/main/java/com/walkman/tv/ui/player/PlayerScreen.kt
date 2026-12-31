@@ -611,6 +611,7 @@ private fun EqualizerDialog(onDismiss: () -> Unit) {
               onClick = {
                 selected = idx
                 eq.applyPreset(idx)
+                appContainer.appScope.launch { appContainer.settingsStore.update { it.copy(eqPreset = idx) } }
               },
               modifier = rowModifier,
             ) {

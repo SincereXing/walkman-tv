@@ -222,6 +222,8 @@ class AppContainer(val appContext: Context) {
         appScope.launch {
             settingsStore.loadAll()
             libraryStore.loadAll()
+            // Re-apply the last 均衡器 preset: the system Equalizer lives only as long as the process.
+            settingsStore.settings.value.eqPreset?.let { equalizerManager.applyPreset(it) }
             settingsStore.settings.onEach { s ->
                 playbackController.preferredQuality = s.preferredQuality
                 // 硬件直通会把未解码的数据直接交给音频硬件，绕过解码器；强制软解时一并关掉。
